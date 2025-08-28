@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Comunas Región de Los Ríos</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #f9fafb;
+      --card-bg: #ffffff;
+      --primary: #0284c7;
+      --primary-light: #38bdf8;
+      --text: #1e293b;
+      --text-light: #64748b;
+      --radius: 16px;
+      --shadow: 0 4px 12px rgba(0,0,0,0.08);
+    }
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      font-family: "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+    header {
+      background: linear-gradient(90deg, var(--primary), var(--primary-light));
+      color: white;
+      text-align: center;
+      padding: 1.5rem;
+      font-size: 1.4rem;
+      font-weight: bold;
+      letter-spacing: .5px;
+      box-shadow: var(--shadow);
+    }
+    .container {
+      max-width: 1200px;
+      margin: auto;
+      padding: 1.5rem;
+      flex: 1;
+      width: 100%;
+    }
+    .region-info {
+      background: white;
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      margin-bottom: 2rem;
+      box-shadow: var(--shadow);
+    }
+    .region-info h2 {
+      color: var(--primary);
+      margin-bottom: 1rem;
+    }
+    .region-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+      margin: 1.5rem 0;
+    }
+    .stat-card {
+      background: #f1f5f9;
+      padding: 1rem;
+      border-radius: var(--radius);
+      text-align: center;
+    }
+    .stat-value {
+      font-size: 1.8rem;
+      font-weight: bold;
+      color: var(--primary);
+    }
+    .stat-label {
+      font-size: 0.9rem;
+      color: var(--text-light);
+    }
+    .tabs {
+      display: flex;
+      margin-bottom: 1.5rem;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .tab {
+      padding: 0.8rem 1.5rem;
+      cursor: pointer;
+      font-weight: 500;
+      color: var(--text-light);
+      border-bottom: 3px solid transparent;
+    }
+    .tab.active {
+      color: var(--primary);
+      border-bottom: 3px solid var(--primary);
+    }
+    .tab-content {
+      display: none;
+    }
+    .tab-content.active {
+      display: block;
+    }
+    input[type="text"] {
+      width: 100%;
+      padding: 1rem 1.2rem;
+      font-size: 1rem;
+      border: 1px solid #cbd5e1;
+      border-radius: var(--radius);
+      outline: none;
+      margin-bottom: 2rem;
+      transition: 0.2s;
+    }
+    input[type="text"]:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(2,132,199,0.15);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.5rem;
+    }
+    .card {
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.2s;
+      cursor: pointer;
+    }
+    .card:hover {
+      transform: translateY(-6px);
+    }
+    .card img {
+      width: 100%;
+      height: 180px;
+      object-fit: cover;
+    }
+    .card-content {
+      padding: 1rem 1.2rem;
+      display: flex;
+      flex-direction: column;
+      gap: .6rem;
+    }
+    .card h2 {
+      font-size: 1.2rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .card p {
+      font-size: 0.9rem;
+      color: var(--text-light);
+      line-height: 1.4;
+    }
+    .stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .6rem;
+      margin-top: .6rem;
+    }
+    .stat {
+      display: flex;
+      align-items: center;
+      gap: .4rem;
+      background: #f1f5f9;
+      padding: .5rem .7rem;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      color: var(--text);
+      font-weight: 500;
+      flex: 1;
+    }
+    .stat svg {
+      width: 16px;
+      height: 16px;
+      stroke: var(--primary);
+    }
+    .economy-icon {
+      width: 16px;
+      height: 16px;
+      margin-right: 5px;
+      color: var(--primary);
+    }
+    .footer-info {
+      margin-top: .8rem;
+      font-size: 0.85rem;
+    }
+    .footer-info a {
+      color: var(--primary);
+      text-decoration: none;
+      font-weight: 500;
+    }
+    .footer-info a:hover {
+      text-decoration: underline;
+    }
+    #map-container {
+      height: 500px;
+      border-radius: var(--radius);
+      overflow: hidden;
+      margin-bottom: 2rem;
+      box-shadow: var(--shadow);
+    }
+    #map {
+      height: 100%;
+      width: 100%;
+    }
+    .chart-container {
+      background: white;
+      padding: 1.5rem;
+      border-radius: var(--radius);
+      margin-bottom: 2rem;
+      box-shadow: var(--shadow);
+    }
+    .chart-title {
+      color: var(--primary);
+      margin-bottom: 1rem;
+      text-align: center;
+    }
+    footer {
+      background: #0f172a;
+      color: white;
+      padding: 1.5rem;
+      text-align: center;
+      margin-top: 2rem;
+    }
+    .footer-content {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: .5rem;
+    }
+    .footer-logo {
+      height: 40px;
+      margin-bottom: .5rem;
+    }
+    .footer-credit {
+      font-size: 0.85rem;
+    }
+    .footer-link {
+      color: var(--primary-light);
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .footer-link:hover {
+      text-decoration: underline;
+    }
+    @media(max-width: 768px) {
+      .region-stats {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      #map-container {
+        height: 350px;
+      }
+    }
+    @media(max-width: 400px) {
+      header { font-size: 1.1rem; padding: 1rem; }
+      .card img { height: 140px; }
+      .region-stats {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>Comunas de la Región de Los Ríos</header>
+  <div class="container">
+    <div class="region-info">
+      <h2>Región de Los Ríos</h2>
+      <p>La Región de Los Ríos se encuentra en el sur de Chile, creada en 2007 a partir de la provincia de Valdivia de la Región de Los Lagos. Su capital es Valdivia, conocida como "La Perla del Sur". La región se caracteriza por su gran belleza natural, con numerosos ríos, lagos y bosques templados lluviosos. Su economía se basa en la silvicultura, el turismo, la acuicultura y la ganadería.</p>
+      
+      <div class="region-stats">
+        <div class="stat-card">
+          <div class="stat-value">12</div>
+          <div class="stat-label">Comunas</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">384.837</div>
+          <div class="stat-label">Habitantes (2017)</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">18.430</div>
+          <div class="stat-label">km² Superficie</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">20,9</div>
+          <div class="stat-label">hab/km² Densidad</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <div class="tab active" data-tab="comunas">Lista de Comunas</div>
+      <div class="tab" data-tab="mapa">Mapa Interactivo</div>
+      <div class="tab" data-tab="estadisticas">Estadísticas</div>
+    </div>
+
+    <div class="tab-content active" id="comunas-tab">
+      <input type="text" id="search" placeholder="Buscar comuna...">
+      <div id="results" class="grid"></div>
+    </div>
+
+    <div class="tab-content" id="mapa-tab">
+      <div id="map-container">
+        <div id="map"></div>
+      </div>
+    </div>
+
+    <div class="tab-content" id="estadisticas-tab">
+      <div class="chart-container">
+        <h3 class="chart-title">Población por Comuna</h3>
+        <canvas id="population-chart"></canvas>
+      </div>
+      <div class="chart-container">
+        <h3 class="chart-title">Superficie por Comuna</h3>
+        <canvas id="area-chart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <div class="footer-content">
+      <img src="http://skeleton.cl/logo/logo-skeleton.svg" alt="Skeleton Logo" class="footer-logo">
+      <p class="footer-credit">Desarrollado por 
+        <a href="https://skeleton.cl" class="footer-link">Paul Pineda</a> 
+        <br>Skeleton.cl
+      </p>
+    </div>
+  </footer>
+
+  <script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
+  <script>
+    const comunas = [
+      {
+        "nombre": "Valdivia",
+        "descripcion": "Capital regional, universitaria y turística. Conocida como la 'Perla del Sur'.",
+        "localizacion": "Centro de la región, junto al río Calle-Calle.",
+        "geo": { "lat": -39.8196, "lng": -73.2452 },
+        "poblacion": 166080,
+        "anio_dato": 2017,
+        "superficie": 1015,
+        "densidad": 163.6,
+        "economia": "Servicios, turismo, educación, industria forestal.",
+        "alcalde": "Carla Amtmann",
+        "web": "https://www.munivaldivia.cl",
+        "imagen": "https://media.staticontent.com/media/pictures/0d168646-063d-4b49-b80b-179964cb7747"
+      },
+      {
+        "nombre": "Corral",
+        "descripcion": "Puerto histórico con fuertes coloniales y actividades marítimas.",
+        "localizacion": "Costa suroeste, frente a Valdivia.",
+        "geo": { "lat": -39.8856, "lng": -73.4311 },
+        "poblacion": 5700,
+        "anio_dato": 2017,
+        "superficie": 766,
+        "densidad": 7.4,
+        "economia": "Pesca, turismo, servicios portuarios.",
+        "alcalde": "Miguel Hernández",
+        "web": "https://www.municorral.cl",
+        "imagen": "https://www.skyairline.com/blog/wp-content/uploads/2022/05/skyairline_skyairline_image_132.jpeg"
+      },
+      {
+        "nombre": "Lanco",
+        "descripcion": "Comuna agrícola y de paso, con fuerte identidad mapuche.",
+        "localizacion": "Norte de la provincia, ruta hacia La Araucanía.",
+        "geo": { "lat": -39.4485, "lng": -72.7752 },
+        "poblacion": 16700,
+        "anio_dato": 2017,
+        "superficie": 532,
+        "densidad": 31.4,
+        "economia": "Agricultura, comercio.",
+        "alcalde": "Juan Rocha Aguilera",
+        "web": "https://www.munilanco.cl",
+        "imagen": "https://www.diariolanco.cl/files/5ff76a7aa0218_890x533.jpg"
+      },
+      {
+        "nombre": "Los Lagos",
+        "descripcion": "Zona rural con tradiciones, bosques y saltos de agua.",
+        "localizacion": "Sureste de Valdivia, camino a la cordillera.",
+        "geo": { "lat": -39.9336, "lng": -72.4233 },
+        "poblacion": 20700,
+        "anio_dato": 2017,
+        "superficie": 1791,
+        "densidad": 11.6,
+        "economia": "Silvicultura, ganadería, turismo.",
+        "alcalde": "Aldo Retamal Baeza",
+        "web": "https://www.muniloslagos.cl",
+        "imagen": "https://upload.wikimedia.org/wikipedia/commons/7/71/Plaza_de_Armas_de_Los_Lagos.jpg"
+      },
+      {
+        "nombre": "Máfil",
+        "descripcion": "Pequeña comuna de raíces mineras y agrícolas.",
+        "localizacion": "Al noreste de Valdivia.",
+        "geo": { "lat": -39.6652, "lng": -72.9569 },
+        "poblacion": 7800,
+        "anio_dato": 2017,
+        "superficie": 401,
+        "densidad": 19.5,
+        "economia": "Agricultura, forestal.",
+        "alcalde": "Claudio Sepúlveda Castro",
+        "web": "https://www.munimafil.cl",
+        "imagen": "https://pbs.twimg.com/media/F5xM6eTXIAArJm0?format=jpg&name=large"
+      },
+      {
+        "nombre": "Mariquina",
+        "descripcion": "Tradiciones mapuche, costa en Mehuín.",
+        "localizacion": "Al norte de Valdivia, con salida al mar.",
+        "geo": { "lat": -39.5367, "lng": -73.1339 },
+        "poblacion": 25900,
+        "anio_dato": 2017,
+        "superficie": 1325,
+        "densidad": 19.5,
+        "economia": "Pesca, turismo costero, agricultura.",
+        "alcalde": "Rolando Mitre Jiménez",
+        "web": "https://www.munimariquina.cl",
+        "imagen": "https://www.noticiaslosrios.cl/wp-content/uploads/2022/06/ACCESO-SAN-JOSE-DE-LA-MARIQUINA.jpeg"
+      },
+      {
+        "nombre": "Paillaco",
+        "descripcion": "Comuna agrícola con gran producción lechera y cultural.",
+        "localizacion": "Al sureste de Valdivia.",
+        "geo": { "lat": -40.0667, "lng": -72.8667 },
+        "poblacion": 21200,
+        "anio_dato": 2017,
+        "superficie": 891,
+        "densidad": 23.8,
+        "economia": "Lechería, agricultura, comercio.",
+        "alcalde": "Miguel Ángel Carrasco",
+        "web": "https://www.munipaillaco.cl",
+        "imagen": "https://www.munipaillaco.cl/wp-content/uploads/2022/10/PAILLACO-1.jpeg"
+      },
+      {
+        "nombre": "Panguipulli",
+        "descripcion": "Conocida como la 'Comuna de los Siete Lagos', destino turístico.",
+        "localizacion": "Cordillera suroriente.",
+        "geo": { "lat": -39.6425, "lng": -72.3326 },
+        "poblacion": 35000,
+        "anio_dato": 2017,
+        "superficie": 3292,
+        "densidad": 10.6,
+        "economia": "Turismo, agricultura, silvicultura.",
+        "alcalde": "Pedro Burgos Vásquez",
+        "web": "https://www.munipanguipulli.cl",
+        "imagen": "https://sietelagos.cl/wp-content/uploads/2022/05/Cultura-Patrimonio-Panguipulli-Iglesia-San-Sebastian.jpg"
+      },
+      {
+        "nombre": "Futrono",
+        "descripcion": "Paisajes cordilleranos y Lago Ranco, gran atractivo turístico.",
+        "localizacion": "Norte del Lago Ranco.",
+        "geo": { "lat": -40.1317, "lng": -72.3983 },
+        "poblacion": 14900,
+        "anio_dato": 2017,
+        "superficie": 2120,
+        "densidad": 7.0,
+        "economia": "Turismo, agricultura, ganadería.",
+        "alcalde": "Claudio Lavado Castro",
+        "web": "https://www.munifutrono.cl",
+        "imagen": "https://www.diarioriobueno.cl/files/60ed00147ab1c_890x533.jpg"
+      },
+      {
+        "nombre": "La Unión",
+        "descripcion": "Capital de la provincia del Ranco, centro agrícola y lechero.",
+        "localizacion": "Al sur del río Bueno.",
+        "geo": { "lat": -40.2939, "lng": -73.0819 },
+        "poblacion": 39600,
+        "anio_dato": 2017,
+        "superficie": 2136,
+        "densidad": 18.5,
+        "economia": "Agroindustria, servicios, comercio.",
+        "alcalde": "Andrés Reinoso",
+        "web": "https://www.munilaunion.cl",
+        "imagen": "https://upload.wikimedia.org/wikipedia/commons/b/b7/Iglesia_católica_de_La_Unión2.jpeg"
+      },
+      {
+        "nombre": "Lago Ranco",
+        "descripcion": "Entorno natural privilegiado en torno al lago homónimo.",
+        "localizacion": "Suroriente del lago Ranco.",
+        "geo": { "lat": -40.3167, "lng": -72.6167 },
+        "poblacion": 10500,
+        "anio_dato": 2017,
+        "superficie": 1224,
+        "densidad": 8.6,
+        "economia": "Turismo, silvicultura, ganadería.",
+        "alcalde": "Miguel Obando Soto",
+        "web": "https://www.munilagoranco.cl",
+        "imagen": "https://www.mirabosque.cl/wp-content/uploads/2024/08/lagoranco.jpg"
+      },
+      {
+        "nombre": "Río Bueno",
+        "descripcion": "Tradición agrícola y cultural, río homónimo como eje.",
+        "localizacion": "Al suroriente de La Unión.",
+        "geo": { "lat": -40.3333, "lng": -72.9667 },
+        "poblacion": 32400,
+        "anio_dato": 2017,
+        "superficie": 2187,
+        "densidad": 14.8,
+        "economia": "Agricultura, ganadería, comercio.",
+        "alcalde": "Carla Amtmann (interina ejemplo)",
+        "web": "https://www.muniriobueno.cl",
+        "imagen": "https://avifel.cl/wp-content/uploads/2022/12/rio-bueno.jpeg"
+      }
+    ];
+
+    // Variables globales
+    const results = document.getElementById("results");
+    const searchInput = document.getElementById("search");
+    let map, markers = [];
+    let populationChart, areaChart;
+
+    // Función para renderizar comunas
+    function renderComunas(lista) {
+      results.innerHTML = "";
+      lista.forEach(c => {
+        const card = document.createElement("div");
+        card.className = "card";
+        card.dataset.nombre = c.nombre;
+        card.innerHTML = `
+          <img src="${c.imagen}" alt="${c.nombre}">
+          <div class="card-content">
+            <h2>${c.nombre}</h2>
+            <p>${c.descripcion}</p>
+            <div class="stats">
+              <div class="stat">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><path d="M12 12c2.5 0 4.5-2 4.5-4.5S14.5 3 12 3 7.5 5 7.5 7.5 9.5 12 12 12z"/><path d="M3 21c0-5 4-9 9-9s9 4 9 9"/></svg>
+                ${c.poblacion.toLocaleString("es-CL")} hab (${c.anio_dato})
+              </div>
+              <div class="stat">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg>
+                ${c.superficie.toLocaleString("es-CL")} km²
+              </div>
+              <div class="stat">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><path d="M12 3v18m9-9H3"/></svg>
+                ${c.densidad} hab/km²
+              </div>
+            </div>
+            <p><strong>Economía:</strong> 
+              <span class="economy-icon">💰</span>${c.economia}
+            </p>
+            <div class="footer-info">
+              <p><strong>Alcalde:</strong> ${c.alcalde}</p>
+              <a href="${c.web}" target="_blank">🌐 Sitio municipal</a>
+            </div>
+          </div>
+        `;
+        
+        // Agregar evento para centrar en el mapa al hacer clic
+        card.addEventListener('click', () => {
+          switchToMapTab();
+          centerMapOnComuna(c);
+        });
+        
+        results.appendChild(card);
+      });
+    }
+
+    // Función para inicializar el mapa
+    function initMap() {
+      map = L.map('map').setView([-40.0, -72.7], 9);
+      
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+      }).addTo(map);
+      
+      // Agregar marcadores para cada comuna
+      comunas.forEach(comuna => {
+        const marker = L.marker([comuna.geo.lat, comuna.geo.lng])
+          .addTo(map)
+          .bindPopup(`
+            <strong>${comuna.nombre}</strong><br>
+            Población: ${comuna.poblacion.toLocaleString("es-CL")} hab<br>
+            Superficie: ${comuna.superficie.toLocaleString("es-CL")} km²
+          `);
+        
+        marker.comunaNombre = comuna.nombre;
+        markers.push(marker);
+        
+        // Evento para mostrar información al hacer clic en el marcador
+        marker.on('click', () => {
+          // Aquí podríamos mostrar más información si es necesario
+        });
+      });
+    }
+
+    // Centrar el mapa en una comuna específica
+    function centerMapOnComuna(comuna) {
+      map.setView([comuna.geo.lat, comuna.geo.lng], 12);
+      
+      // Abrir el popup del marcador correspondiente
+      markers.forEach(marker => {
+        if (marker.comunaNombre === comuna.nombre) {
+          marker.openPopup();
+        }
+      });
+    }
+
+    // Cambiar a la pestaña del mapa
+    function switchToMapTab() {
+      document.querySelectorAll('.tab').forEach(tab => {
+        tab.classList.remove('active');
+      });
+      document.querySelectorAll('.tab-content').forEach(content => {
+        content.classList.remove('active');
+      });
+      
+      document.querySelector('[data-tab="mapa"]').classList.add('active');
+      document.getElementById('mapa-tab').classList.add('active');
+    }
+
+    // Crear gráficos
+    function createCharts() {
+      const populationCtx = document.getElementById('population-chart').getContext('2d');
+      const areaCtx = document.getElementById('area-chart').getContext('2d');
+      
+      // Ordenar comunas por población para mejor visualización
+      const comunasSortedByPopulation = [...comunas].sort((a, b) => b.poblacion - a.poblacion);
+      const comunasSortedByArea = [...comunas].sort((a, b) => b.superficie - a.superficie);
+      
+      populationChart = new Chart(populationCtx, {
+        type: 'bar',
+        data: {
+          labels: comunasSortedByPopulation.map(c => c.nombre),
+          datasets: [{
+            label: 'Población',
+            data: comunasSortedByPopulation.map(c => c.poblacion),
+            backgroundColor: 'rgba(2, 132, 199, 0.7)',
+            borderColor: 'rgba(2, 132, 199, 1)',
+            borderWidth: 1
+          }]
+        },
+        options: {
+          responsive: true,
+          scales: {
+            y: {
+              beginAtZero: true
+            }
+          }
+        }
+      });
+      
+      areaChart = new Chart(areaCtx, {
+        type: 'bar',
+        data: {
+          labels: comunasSortedByArea.map(c => c.nombre),
+          datasets: [{
+            label: 'Superficie (km²)',
+            data: comunasSortedByArea.map(c => c.superficie),
+            backgroundColor: 'rgba(56, 189, 248, 0.7)',
+            borderColor: 'rgba(56, 189, 248, 1)',
+            borderWidth: 1
+          }]
+        },
+        options: {
+          responsive: true,
+          scales: {
+            y: {
+              beginAtZero: true
+            }
+          }
+        }
+      });
+    }
+
+    // Inicializar pestañas
+    function initTabs() {
+      document.querySelectorAll('.tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+          const tabName = tab.getAttribute('data-tab');
+          
+          // Desactivar todas las pestañas
+          document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+          document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+          
+          // Activar la pestaña seleccionada
+          tab.classList.add('active');
+          document.getElementById(`${tabName}-tab`).classList.add('active');
+          
+          // Si se selecciona la pestaña de estadísticas y los gráficos no se han creado
+          if (tabName === 'estadisticas' && !populationChart) {
+            createCharts();
+          }
+        });
+      });
+    }
+
+    // Evento de búsqueda
+    searchInput.addEventListener("input", () => {
+      const q = searchInput.value.toLowerCase();
+      const filtrados = comunas.filter(c =>
+        c.nombre.toLowerCase().includes(q) ||
+        c.descripcion.toLowerCase().includes(q) ||
+        c.localizacion.toLowerCase().includes(q)
+      );
+      renderComunas(filtrados);
+    });
+
+    // Inicializar la aplicación
+    document.addEventListener('DOMContentLoaded', () => {
+      renderComunas(comunas);
+      initMap();
+      initTabs();
+    });
+  </script>
+</body>
+</html>
